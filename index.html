@@ -150,11 +150,11 @@ function draw() {
   if (!running) return;
   ctx.drawImage(video, 0, 0, cv.width, cv.height);
   if (current === 'inget') { mouthFx(); return; }
-  for (const f of faces) {
+  for (const [i, f] of faces.entries()) {
     const L = f[33], R = f[263];
     const g = {
       f, ang: Math.atan2(R.y - L.y, R.x - L.x), u: d(f[234], f[454]),
-      eyes: mid(L, R), top: f[10], nose: f[4], up: f[13], lo: f[14], cl: f[50], cr: f[280]
+      i, eyes: mid(L, R), top: f[10], nose: f[4], up: f[13], lo: f[14], cl: f[50], cr: f[280]
     };
     ({ valp, ren, cool, krona, ogon, ballong, pytte, mun, modell })[current](g);
   }
@@ -251,10 +251,29 @@ function tongue(f, ang, u) {
     ctx.beginPath(); ctx.ellipse(-w * 0.45, L * 0.55, w * 0.2, L * 0.15, 0, 0, Math.PI * 2); ctx.fill();
   });
 }
-function valp({ f, ang, u, top, nose }) {
+// Öronen gungar som fjädrar när huvudet rör sig
+const earState = [];
+function earSwing(i, top, ang, u) {
+  const st = earState[i] || (earState[i] = { top, ang, e: { '-1': { a: 0, v: 0 }, '1': { a: 0, v: 0 } } });
+  const dx = (top.x - st.top.x) / u, dy = (top.y - st.top.y) / u;
+  let dA = ang - st.ang; if (Math.abs(dA) > 1) dA = 0;
+  st.top = top; st.ang = ang;
+  const t = performance.now() / 1000, out = {};
+  for (const side of [-1, 1]) {
+    const e = st.e[side];
+    const push = Math.abs(dx) > 0.5 ? 0 : dx * 1.2 - dA * 0.6 + dy * 1.2 * side;
+    e.v = (e.v - e.a * 0.12 + push) * 0.86;
+    e.a = Math.max(-0.55, Math.min(0.55, e.a + e.v));
+    out[side] = e.a + Math.sin(t * 2.2 + side) * 0.04;
+  }
+  return out;
+}
+function valp({ f, i, ang, u, top, nose }) {
   tongue(f, ang, u);
+  const swing = earSwing(i, top, ang, u);
   for (const side of [-1, 1]) at(top, ang, () => {
     ctx.translate(side * u * 0.36, -u * 0.12);
+    ctx.rotate(swing[side]);
     ctx.scale(side, 1);
     ctx.rotate(-0.3);
     ctx.scale(0.9, 1.4);
