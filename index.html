@@ -15,6 +15,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#ffe3ee,#2a0f1f);--card:light-dark(#fff,#3d1830);--ink:light-dark(#2a0f1f,#ffeaf2);--pink:#ff3d7f;--yel:#ffc928;--soft:light-dark(#8a4d66,#e3a9c1)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
 main{max-width:560px;margin:0 auto;padding:20px 16px 40px}
 h1{font:800 clamp(34px,9vw,48px)/1.05 "Baloo 2",system-ui,sans-serif;margin:4px 0 2px;text-wrap:balance}
@@ -82,6 +83,7 @@ const FILTERS = [
   {id:'valp', name:'Valp', r:'-3deg', icon:'<svg viewBox="0 0 44 44"><ellipse cx="10" cy="18" rx="7" ry="13" fill="#8a5a3b"/><ellipse cx="34" cy="18" rx="7" ry="13" fill="#8a5a3b"/><circle cx="22" cy="24" r="12" fill="#d9a77a"/><ellipse cx="22" cy="25" rx="5" ry="3.5" fill="#222"/></svg>'},
   {id:'nisse', name:'Elak nisse', r:'-3deg', icon:'<svg viewBox="0 0 44 44"><path d="M10 16Q20-6 38 6l-4 4Q24 2 34 16z" fill="#d7192a"/><circle cx="37" cy="7" r="3.5" fill="#fff"/><rect x="8" y="14" width="28" height="5" rx="2.5" fill="#fff"/><circle cx="22" cy="24" r="9" fill="#ffd9b8"/><path d="M15 21l5 2M29 21l-5 2" stroke="#555" stroke-width="2"/><path d="M10 26q12 22 24 0q-12 6-24 0z" fill="#fff" stroke="#ddd"/></svg>'},
   {id:'ren', name:'Ren', r:'2deg', icon:'<svg viewBox="0 0 44 44"><path d="M14 16q-2-8-8-12M12 10q-5-1-6 2M30 16q2-8 8-12M32 10q5-1 6 2" stroke="#8a5a35" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="22" cy="27" r="13" fill="#c08a5a"/><circle cx="22" cy="31" r="5" fill="#e0161b"/></svg>'},
+  {id:'tag', name:'Tåg', r:'2deg', icon:'<svg viewBox="0 0 44 44"><path d="M17 3h10l-2 9h-6z" fill="#222"/><circle cx="31" cy="4" r="3" fill="#ccc"/><ellipse cx="22" cy="23" rx="15" ry="13" fill="#1f7a4d" stroke="#ffc928" stroke-width="2"/><ellipse cx="22" cy="23" rx="9" ry="8" fill="#ffd9b8"/><circle cx="22" cy="12" r="3.5" fill="#fff3a0" stroke="#b8860b"/><path d="M12 35h20l-5 7h-10z" fill="#d7192a"/><circle cx="8" cy="36" r="5" fill="#d7192a" stroke="#222" stroke-width="1.5"/><circle cx="36" cy="36" r="5" fill="#d7192a" stroke="#222" stroke-width="1.5"/></svg>'},
   {id:'cool', name:'Cool', r:'2deg', icon:'<svg viewBox="0 0 44 44"><rect x="3" y="15" width="16" height="12" rx="5" fill="#111"/><rect x="25" y="15" width="16" height="12" rx="5" fill="#111"/><rect x="17" y="18" width="10" height="3" fill="#111"/><rect x="6" y="17" width="6" height="2.5" fill="#fff8"/></svg>'},
   {id:'krona', name:'Krona', r:'-2deg', icon:'<svg viewBox="0 0 44 44"><path d="M5 34 8 12l8 9 6-13 6 13 8-9 3 22z" fill="#ffc928" stroke="#b8860b" stroke-width="2"/><circle cx="22" cy="27" r="3" fill="#ff3d7f"/></svg>'},
   {id:'inget', name:'Inget', r:'3deg', icon:'<svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="15" fill="none" stroke="currentColor" stroke-width="3"/><path d="M12 32 32 12" stroke="currentColor" stroke-width="3"/></svg>'},
@@ -157,9 +159,10 @@ function draw() {
       f, ang: Math.atan2(R.y - L.y, R.x - L.x), u: d(f[234], f[454]),
       i, eyes: mid(L, R), top: f[10], nose: f[4], up: f[13], lo: f[14], cl: f[50], cr: f[280]
     };
-    ({ valp, ren, nisse, cool, krona, ogon, ballong, pytte, mun, modell })[current](g);
+    ({ valp, ren, nisse, tag, cool, krona, ogon, ballong, pytte, mun, modell })[current](g);
   }
   if (current === 'modell') flashes();
+  if (current === 'tag') trainSmoke(); else smoke = [];
   if (warps.length) { applyWarps(warps); warps = []; }
   mouthFx();
 }
@@ -445,6 +448,120 @@ function ren({ f, ang, u, top, nose }) {
   for (const [dx, dy, r] of [[-0.6, -0.2, 0.04], [0.62, -0.05, 0.035], [-0.5, 0.3, 0.03], [0.55, 0.35, 0.025], [0.05, -0.62, 0.03]]) {
     at(top, ang, () => { ctx.translate(dx * u, dy * u); star(r * u); });
   }
+}
+
+// Tåg: ansiktet blir loket. Pannlampa, skorsten med ånga, hjul som snurrar och "TUUT!" när man gapar
+let smoke = [];
+const trainState = [];
+function tag({ f, i, ang, u }) {
+  const t = performance.now() / 1000;
+  const c = mid(f[10], f[152]), h = d(f[10], f[152]);
+  const open = d(f[13], f[14]) / u;
+  const cos = Math.cos(ang), sin = Math.sin(ang);
+  const toScreen = (x, y) => ({ x: c.x + x * cos - y * sin, y: c.y + x * sin + y * cos });
+  const st = trainState[i] || (trainState[i] = { x: c.x, spin: 0 });
+  // Hjulen snurrar mer när man rör huvudet åt sidan
+  st.spin += 0.04 + Math.min(0.5, Math.abs(c.x - st.x) / u); st.x = c.x;
+  const rx = u * 0.72, ry = h * 0.72;
+  at(c, ang, () => {
+    // Lokets främre del: en bred plåt bakom ansiktet
+    const pg = ctx.createLinearGradient(0, -h * 0.1, 0, h * 0.75);
+    pg.addColorStop(0, '#1f7a4d'); pg.addColorStop(1, '#0f4430');
+    ctx.fillStyle = pg; ctx.strokeStyle = '#ffc928'; ctx.lineWidth = u * 0.02;
+    // Allt som ritas här får ett hål där ansiktet syns
+    ctx.save();
+    ctx.beginPath(); ctx.rect(-u * 3, -u * 3, u * 6, u * 6);
+    ctx.ellipse(0, h * 0.02, u * 0.52, h * 0.56, 0, 0, Math.PI * 2); ctx.clip('evenodd');
+    ctx.beginPath(); ctx.roundRect(-u * 0.95, -h * 0.05, u * 1.9, h * 0.72, u * 0.08); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#222'; ctx.fillRect(-u * 0.95, h * 0.6, u * 1.9, u * 0.07);
+    // Buffertar på sidorna
+    for (const side of [-1, 1]) {
+      ctx.fillStyle = '#333';
+      ctx.fillRect(side * u * 0.95 - (side > 0 ? 0 : u * 0.12), h * 0.45, u * 0.12, u * 0.06);
+      ctx.fillStyle = '#d7192a'; ctx.strokeStyle = '#222'; ctx.lineWidth = u * 0.012;
+      ctx.beginPath(); ctx.ellipse(side * u * 1.07, h * 0.45 + u * 0.03, u * 0.045, u * 0.11, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    // Hjul med ekrar
+    for (const side of [-1, 1]) {
+      ctx.save(); ctx.translate(side * u * 0.62, h * 0.72);
+      const R = u * 0.25;
+      ctx.fillStyle = '#d7192a'; ctx.strokeStyle = '#222'; ctx.lineWidth = u * 0.03;
+      ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.rotate(st.spin * side);
+      ctx.strokeStyle = '#ffc928'; ctx.lineWidth = u * 0.025;
+      for (let k = 0; k < 4; k++) { ctx.rotate(Math.PI / 4); ctx.beginPath(); ctx.moveTo(-R * 0.85, 0); ctx.lineTo(R * 0.85, 0); ctx.stroke(); }
+      ctx.fillStyle = '#ffc928'; ctx.beginPath(); ctx.arc(0, 0, R * 0.22, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    // Plogen längst fram (den röda gallergrejen)
+    ctx.fillStyle = '#d7192a'; ctx.strokeStyle = '#222'; ctx.lineWidth = u * 0.015; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(-u * 0.34, h * 0.6); ctx.lineTo(u * 0.34, h * 0.6); ctx.lineTo(u * 0.2, h * 0.9); ctx.lineTo(-u * 0.2, h * 0.9); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#7a0010'; ctx.lineWidth = u * 0.018;
+    for (let k = -3; k <= 3; k++) { ctx.beginPath(); ctx.moveTo(k * u * 0.09, h * 0.62); ctx.lineTo(k * u * 0.05, h * 0.88); ctx.stroke(); }
+    // Loket runt ansiktet: en grön ring med guldkant och nitar
+    const g = ctx.createLinearGradient(0, -ry, 0, ry);
+    g.addColorStop(0, '#2e9e63'); g.addColorStop(1, '#14553a');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = '#ffc928'; ctx.lineWidth = u * 0.025;
+    ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, h * 0.02, u * 0.52, h * 0.56, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#cfd4dc';
+    for (let k = 0; k < 18; k++) {
+      const a = k / 18 * Math.PI * 2;
+      ctx.beginPath(); ctx.arc(Math.cos(a) * u * 0.62, Math.sin(a) * h * 0.645, u * 0.016, 0, Math.PI * 2); ctx.fill();
+    }
+    // Skorsten
+    ctx.save(); ctx.translate(0, -ry);
+    const sg = ctx.createLinearGradient(-u * 0.12, 0, u * 0.12, 0);
+    sg.addColorStop(0, '#111'); sg.addColorStop(0.4, '#555'); sg.addColorStop(1, '#111');
+    ctx.fillStyle = sg;
+    ctx.beginPath(); ctx.moveTo(-u * 0.09, u * 0.04); ctx.lineTo(-u * 0.09, -u * 0.2); ctx.lineTo(-u * 0.16, -u * 0.36); ctx.lineTo(u * 0.16, -u * 0.36); ctx.lineTo(u * 0.09, -u * 0.2); ctx.lineTo(u * 0.09, u * 0.04); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffc928'; ctx.fillRect(-u * 0.17, -u * 0.39, u * 0.34, u * 0.05); ctx.fillRect(-u * 0.1, -u * 0.04, u * 0.2, u * 0.04);
+    ctx.restore();
+    // Stor lampa i pannan som lyser
+    const L = { x: 0, y: -ry + u * 0.02 };
+    const glow = ctx.createRadialGradient(L.x, L.y, u * 0.05, L.x, L.y, u * 0.3);
+    glow.addColorStop(0, 'rgba(255,240,150,0.7)'); glow.addColorStop(1, 'rgba(255,240,150,0)');
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(L.x, L.y, u * 0.3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(L.x, L.y, u * 0.11, 0, Math.PI * 2); ctx.fill();
+    const lg = ctx.createRadialGradient(L.x - u * 0.02, L.y - u * 0.02, u * 0.01, L.x, L.y, u * 0.085);
+    lg.addColorStop(0, '#ffffff'); lg.addColorStop(0.5, '#fff3a0'); lg.addColorStop(1, '#ffb800');
+    ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(L.x, L.y, u * 0.085, 0, Math.PI * 2); ctx.fill();
+    // Små lampor nere vid hakan
+    for (const side of [-1, 1]) {
+      ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(side * u * 0.42, h * 0.48, u * 0.06, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = Math.sin(t * 6) * side > 0 ? '#ff4040' : '#ffe680';
+      ctx.beginPath(); ctx.arc(side * u * 0.42, h * 0.48, u * 0.042, 0, Math.PI * 2); ctx.fill();
+    }
+  });
+  // Ånga ur skorstenen, mycket mer när man gapar
+  const top = toScreen(0, -ry - u * 0.4), upX = sin, upY = -cos;
+  const n = open > 0.1 ? 3 : (Math.random() < 0.35 ? 1 : 0);
+  for (let k = 0; k < n; k++) smoke.push({ x: top.x, y: top.y, vx: upX * u * 0.02 + (Math.random() - 0.5) * u * 0.012, vy: upY * u * 0.02, r: u * (0.06 + Math.random() * 0.04), life: 1 });
+  // TUUT TUUT!
+  if (open > 0.1) {
+    const p = toScreen(u * 0.75, -ry * 0.9);
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(ang - 0.25); ctx.scale(-1, 1);
+    const s = 1 + Math.sin(t * 20) * 0.06; ctx.scale(s, s);
+    ctx.font = `800 ${Math.round(u * 0.2)}px "Baloo 2", sans-serif`; ctx.textAlign = 'center';
+    ctx.lineWidth = u * 0.03; ctx.strokeStyle = '#2a0f1f'; ctx.fillStyle = '#ffc928'; ctx.lineJoin = 'round';
+    ctx.strokeText('TUUT TUUT!', 0, 0); ctx.fillText('TUUT TUUT!', 0, 0);
+    ctx.restore();
+  }
+}
+function trainSmoke() {
+  for (const p of smoke) {
+    p.x += p.vx; p.y += p.vy; p.vx *= 0.98; p.vy *= 0.98; p.r *= 1.025; p.life -= 0.012;
+    ctx.globalAlpha = Math.max(0, p.life) * 0.85;
+    ctx.fillStyle = '#f2f4f7';
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#d5dae2';
+    ctx.beginPath(); ctx.arc(p.x + p.r * 0.3, p.y + p.r * 0.3, p.r * 0.6, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  smoke = smoke.filter(p => p.life > 0).slice(-120);
 }
 
 function cool({ ang, u, eyes }) {
